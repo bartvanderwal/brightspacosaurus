@@ -969,7 +969,7 @@ Given this class:
 ```
 ````
 
-QuizDown also has a heading form, so a question can have a name instead of a number. A heading that starts with `?` is a question, a heading that starts with `@` is an assignment, and a plain heading is a section. The heading text is the name of the question; the text under it is the prompt, and without text under the heading the name is also the prompt. The name is the title in the preview and the item title in QTI; a name that is only a number is a lint warning. Sub-questions are `?` headings one level below their `@` heading. A question ends at the next heading of the same or a higher level; an assignment ends at a heading of its own or a higher level. An explanation is a heading named `Toelichting` or `Explanation`, exactly one level below the question or sub-question; its Markdown is shown after the answer (a second QTI item feedback next to the hint, and a block in the preview). Verify how Brightspace displays it in a sandbox. A file uses either a fenced `quiz` block or heading form. Options may carry the label `a.` or `b)`, which must match their position.
+QuizDown also has a heading form, so a question can have a name instead of a number. A heading that starts with `?` is a question, a heading that starts with `@` is an assignment, and a plain heading is a section. The heading text is the name of the question; the text under it is the prompt, and without text under the heading the name is also the prompt. The name is the title in the preview and the item title in QTI; a name that is only a number is a lint warning. Sub-questions are `?` headings one level below their `@` heading. A question ends at the next heading of the same or a higher level; an assignment ends at a heading of its own or a higher level. An explanation is a heading named `Toelichting` or `Explanation`, exactly one level below the question or sub-question; its Markdown is shown after the answer (general feedback of the question in Brightspace, and a block in the preview; see *Feedback with a link to the lesson* below). Verify how Brightspace displays it in a sandbox. A file uses either a fenced `quiz` block or heading form. Options may carry the label `a.` or `b)`, which must match their position.
 
 ```markdown
 ## ? Which UML diagram belongs to the Decorator pattern?
@@ -986,6 +986,29 @@ Shared context, with code if needed.
 - (x) A test for input 15
 - ( ) A test for null
 ```
+
+**Feedback with a link to the lesson.** An explanation tells the student why the answer is right and where to read more. Link to a lesson or a reader with an ordinary Markdown link to its `.md` file, as on a lesson page:
+
+```markdown
+## ? Which principle says: open for extension, closed for modification?
+
+- ( ) Single Responsibility Principle
+- (x) Open/Closed Principle
+
+### Explanation
+
+The Strategy pattern applies this principle in practice.
+Read more in [Design principles](lesson-3-design-principles.md).
+```
+
+In the package the link points to the lesson page, or to the PDF of a reader. It opens in a new tab, so the student does not leave the quiz. `bso build` warns when a link does not lead to a published lesson or reader. Pictures, code and diagrams work in an explanation too.
+
+In Brightspace, *you* decide whether students see the feedback. Open the quiz after the import and go to the section *Evaluation & Feedback*. BSO does not set these options in the package:
+
+- Turn on *Auto-publish attempt results immediately upon completion*, so that students see their results right after submitting.
+- Choose which questions students see in their results. There is no separate option for feedback: it belongs to the question. For a practice quiz, choose *All questions, with correct answers*. With *Incorrect questions only*, students do not see the explanation of a question they answered correctly. With *No questions* there is no question to show feedback with.
+
+Then submit the quiz once as a test student. In a test import of the `.imscc` (31 December 2026) a student saw the feedback after submitting, with a single-choice and a short-answer question, including a picture, and the links to lessons and a reader opened in a new tab. The native package has not been tested.
 
 `bso lint` checks QuizDown with the standalone QuizDown linter (`src/quizdown-lint.ts`): assignments without sub-questions, invalid point spellings, unindented content after an option, a legacy `## Vraag` heading in a file with a QuizDown block (errors), and an assignment without shared context (warning). The heading form adds `quizdown-invalid-subheading-in-question`, `quizdown-nested-question`, `quizdown-heading-title` and `quizdown-option-label` (errors). Line numbers refer to the file. See [QuizDown syntax](quizzosaurus-syntax.md) and ADR 020.
 

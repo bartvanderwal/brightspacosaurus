@@ -14,6 +14,10 @@ Which UML diagram belongs to the Decorator pattern?
 
 The Decorator **wraps** a component and forwards calls to it, so behaviour can be added without subclassing.
 
+![A coloured swatch that stands for a diagram](images/test-swatch.svg)
+
+Read more in [Lesson 2.1: diagrams](lesson-1-diagrams-and-svg.md).
+
 ## ? 2. Which pattern wraps a component?
 
 - (x) Decorator
@@ -41,3 +45,9 @@ public class FizzBuzz {
 ### ? What does `fizzbuzzer(7)` return? (1)
 
 = 7 ~5
+
+#### Explanation
+
+7 is not divisible by 15, so the method returns the number itself as text: `String.valueOf(7)`.
+
+Read more in [Lesson 1.1: FizzBuzz](../week-1/lesson-1-fizzbuzz.md) or in the [reader on testing](../../readers/reader-testing-basics.md).
