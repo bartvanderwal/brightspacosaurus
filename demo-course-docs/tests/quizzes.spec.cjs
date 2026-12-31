@@ -168,6 +168,28 @@ test("new attempt preserves short and multiple-response answers on cancel and cl
   await expect(explanation).not.toHaveAttribute("open");
 });
 
+// Spec *Quiz feedback*, rules F3 and F6.
+test("a lesson link in an explanation opens the lesson in a new tab after checking", async ({ page }) => {
+  await page.goto("/lessons/week-2/quiz-6-heading-form");
+  const quiz = page.locator(".bso-quiz");
+  const explanation = quiz.locator(".bso-quiz-explanation").first();
+  await expect(explanation).toBeHidden();
+  for (const question of await quiz.locator(".bso-quiz-question").all()) {
+    const open = question.locator('input[type="text"]');
+    if (await open.count()) await open.fill("7");
+    else await question.locator("input").first().check();
+  }
+  await quiz.getByRole("button", { name: "Check answers", exact: true }).click();
+  await explanation.locator("summary").click();
+  const [lesson] = await Promise.all([
+    page.waitForEvent("popup"),
+    explanation.getByRole("link", { name: "Lesson 2.1: diagrams" }).click(),
+  ]);
+  await expect(lesson).toHaveURL(/lesson-1-diagrams-and-svg/);
+  await expect(lesson.locator("h1")).toContainText("Lesson 2.1");
+  await expect(quiz).toBeVisible();
+});
+
 test("quiz preview leaves answers accessible without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

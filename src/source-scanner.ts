@@ -31,7 +31,7 @@ function assertWithinRoot(absPath: string, repoRoot: string): void {
  * A file is a reader if it has the `reader-` prefix or the name `plantuml-essentials.md`.
  * Files with the prefix `TODO-` or `quiz-` are excluded.
  */
-function isReaderFile(fileName: string): boolean {
+export function isReaderFile(fileName: string): boolean {
   if (fileName.startsWith("TODO-") || fileName.startsWith("quiz-")) {
     return false;
   }

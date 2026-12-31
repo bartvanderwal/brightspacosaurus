@@ -13,6 +13,7 @@ const TEST_DIR_PREFIXES = [
   "pack-",
   "preview-styles-",
   "quiz-diagrams-",
+  "quiz-feedback-",
   "slides-preview-test-",
   "teacher-",
   "topic-menu-",

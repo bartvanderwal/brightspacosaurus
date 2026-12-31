@@ -416,6 +416,7 @@ export async function runBuild(
         maxAttempts: config.quiz.maxAttempts,
         shuffleAnswers: config.quiz.shuffleAnswers,
         diagrams: config.diagrams,
+        excluded: menuPlan.excluded,
         locale: config.quiz.locale,
         assignmentPrefix: config.quiz.assignmentPrefix,
         questionPrefix: config.quiz.questionPrefix,

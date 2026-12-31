@@ -24,9 +24,29 @@ export interface QuizMarkdownNode {
 
 const parser = unified().use(remarkParse).use(remarkGfm);
 
+/**
+ * Links open in a new tab, so that a student does not leave the quiz and lose
+ * the answers. Spec *Quiz feedback*, rule F6.
+ */
+function openLinksInNewTab(node: QuizMarkdownNode): void {
+  if (
+    node.type === "linkReference" ||
+    (node.type === "link" && !String(node.url).startsWith("#"))
+  ) {
+    node.data = {
+      hProperties: { target: "_blank", rel: ["noopener", "noreferrer"] },
+    };
+  }
+  for (const child of node.children ?? []) openLinksInNewTab(child);
+}
+
 /** Parse quiz text into the mdast root shared by export and preview. */
 export function parseQuizText(markdown: string): QuizMarkdownNode {
-  return parser.runSync(parser.parse(markdown)) as unknown as QuizMarkdownNode;
+  const root = parser.runSync(
+    parser.parse(markdown),
+  ) as unknown as QuizMarkdownNode;
+  openLinksInNewTab(root);
+  return root;
 }
 
 /**

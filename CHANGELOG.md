@@ -6,6 +6,8 @@ All notable changes to Brightspacosaurus are documented here.
 
 ### Fixed
 
+- The explanation of a quiz question (`### Explanation` / `### Toelichting`) is exported as the general feedback of the question, with the `displayfeedback` that was missing, so that Brightspace can show it. Pictures that are used only in an explanation are now copied into the package (#192). The feedback, its links and its picture are verified with an import of the `.imscc`, as a student. The native package is not tested.
+- Links in quiz text to a lesson or a reader point to the page or PDF in the package instead of the `.md` file, and open in a new tab, also in the preview. The build warns about a link that does not lead to a published page (#192).
 - The user manual and Software Guidebook now use consecutive hierarchical section numbers, enforced by a test. Reference-list headings remain unnumbered.
 - `reader-heading-numbering` exempts back matter only when the heading is exactly the back-matter title: `References`/`Referenties` are now exempt like `Sources`, and a section that merely starts with such a word (for example *Appendices in a generated deck*) needs a number again (#179).
 - A manual deck configured alongside a generated lesson is also available on its own with Alt/Option+P, in preview and export.
