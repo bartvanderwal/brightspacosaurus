@@ -230,9 +230,9 @@ Deno.test("an explanation section under a question or sub-question is kept (Toel
   assertEquals(lintQuizDown(explained), []);
 });
 
-Deno.test("the explanation is exported as item feedback next to the hint", () => {
+Deno.test("the explanation is exported as general feedback", () => {
   const xml = generateQtiXml(parseQuizMarkdown(explained), "quiz-test");
-  assertEquals(xml.match(/_explanation"/g)?.length, 2);
+  assertEquals(xml.match(/<itemfeedback ident="general_fb"/g)?.length, 2);
   assertStringIncludes(xml, "&lt;strong&gt;twee keer&lt;/strong&gt;");
 });
 

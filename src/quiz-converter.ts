@@ -29,6 +29,9 @@ import {
 } from "./quiz-diagram-fields.ts";
 import { renderQuizDiagrams } from "./quiz-diagrams.ts";
 import { resolveQuizOptions } from "./quiz-config.ts";
+import { isSlideDeck } from "./includes.ts";
+import { isUnpublishedPath } from "./markdown-converter.ts";
+import { isReaderFile } from "./source-scanner.ts";
 import type { ResolvedDiagramConfig } from "./types.ts";
 export { parseQuizMarkdown } from "./quiz-parser.ts";
 export type {
@@ -99,6 +102,8 @@ export interface QuizConvertOptions extends QuizHeadingOptions {
   shuffleAnswers?: boolean;
   /** Renders PlantUML/Mermaid fences in questions (#101); without it they stay fenced code. */
   diagrams?: ResolvedDiagramConfig;
+  /** Absolute paths of Markdown files that are left out of the package, such as drafts. */
+  excluded?: ReadonlySet<string>;
 }
 
 /** Result of the quiz conversion. */
@@ -138,10 +143,34 @@ function escapeXml(text: string): string {
 /** The rendered HTML of the n-th (1-based) diagram fence of a field, if there is one. */
 type DiagramResolver = (ordinal: number) => string | undefined;
 
+/** The target of a link in the package, or `null` for a link that becomes plain text. */
+type LinkResolver = (url: string) => string | null;
+
+/** Points the links of a quiz text at the package. Spec *Quiz feedback*, rule F3. */
+function resolveLinks(
+  node: ReturnType<typeof parseQuizText>,
+  resolveLink: LinkResolver,
+): void {
+  // A node without children must stay without the key: remark-rehype reads it.
+  if (!node.children) return;
+  node.children = node.children.flatMap((child) => {
+    resolveLinks(child, resolveLink);
+    if (
+      (child.type !== "link" && child.type !== "definition") ||
+      typeof child.url !== "string"
+    ) return [child];
+    const url = resolveLink(child.url);
+    if (url !== null) child.url = url;
+    else if (child.type === "link") return child.children ?? [];
+    return [child];
+  });
+}
+
 function renderQuizMarkdown(
   markdown: string,
   resolveImage?: (url: string) => string,
   resolveDiagram?: DiagramResolver,
+  resolveLink?: LinkResolver,
 ): string {
   const parsed = parseQuizText(normalizeQuizDetails(markdown));
   if (resolveDiagram) {
@@ -174,6 +203,7 @@ function renderQuizMarkdown(
     };
     resolveImages(parsed);
   }
+  if (resolveLink) resolveLinks(parsed, resolveLink);
   // deno-lint-ignore no-explicit-any
   const tree = quizHtmlProcessor.runSync(parsed as any);
   // deno-lint-ignore no-explicit-any
@@ -208,6 +238,34 @@ function imagePathFromUrl(url: string): string | undefined {
 }
 
 /**
+ * The path in the package of the page or PDF made from the Markdown file that a
+ * quiz links to; `undefined` when that file is missing or has no page of its own.
+ */
+function publishedPath(
+  link: string,
+  sourcePath: string,
+  sourcesDir: string,
+  excluded: ReadonlySet<string> | undefined,
+): string | undefined {
+  let target: string;
+  let content: string;
+  try {
+    target = resolve(dirname(sourcePath), decodeURIComponent(link));
+    content = Deno.readTextFileSync(target);
+  } catch {
+    return undefined;
+  }
+  const name = basename(target, extname(target));
+  if (isReaderFile(basename(target))) return `readers/${name}.pdf`;
+  const fromSources = relative(sourcesDir, target).replaceAll("\\", "/");
+  if (
+    fromSources.startsWith("../") || name.startsWith("quiz-") ||
+    excluded?.has(target) || isSlideDeck(content)
+  ) return undefined;
+  return `content/${fromSources.replace(/\.md$/i, ".html")}`;
+}
+
+/**
  * Generates a quiz ident based on the file name.
  * E.g. "quiz-2.2-di-vragen-en-antwoorden.md" → "quiz-les-2-2-di"
  */
@@ -232,6 +290,7 @@ export function generateQtiXml(
   shuffleAnswers = false,
   resolveImage?: (url: string) => string,
   diagrams?: ReadonlyMap<string, string>,
+  resolveLink?: (url: string) => string | null,
 ): string {
   assertValidQuiz(quiz);
   const diagramsOf = (fieldId: string): DiagramResolver | undefined =>
@@ -298,6 +357,7 @@ export function generateQtiXml(
           question.text,
           resolveImage,
           diagramsOf(`${questionId(question)}.text`),
+          resolveLink,
         ),
       )
     }</mattext>\n`;
@@ -331,6 +391,7 @@ export function generateQtiXml(
                 option.text,
                 resolveImage,
                 diagramsOf(`${questionId(question)}.option.${option.label}`),
+                resolveLink,
               ),
             )
           }</mattext></material></response_label>\n`;
@@ -343,6 +404,15 @@ export function generateQtiXml(
     xml += `        <resprocessing>\n`;
     xml +=
       `          <outcomes><decvar minvalue="0" maxvalue="100" varname="SCORE" vartype="Decimal" /></outcomes>\n`;
+    if (question.explanation) {
+      // First and with continue="Yes", so that scoring goes on after it.
+      // Spec *Quiz feedback*, rules F1 and F2.
+      xml += `          <respcondition continue="Yes">\n`;
+      xml += `            <conditionvar><other /></conditionvar>\n`;
+      xml +=
+        `            <displayfeedback feedbacktype="Response" linkrefid="general_fb" />\n`;
+      xml += `          </respcondition>\n`;
+    }
     if (questionType === "open_short") {
       for (const answer of question.acceptedAnswers ?? []) {
         xml += `          <respcondition continue="No">\n`;
@@ -388,18 +458,20 @@ export function generateQtiXml(
               question.hint,
               resolveImage,
               diagramsOf(`${questionId(question)}.hint`),
+              resolveLink,
             ),
           )
         }</mattext></material></flow_mat></itemfeedback>\n`;
     }
     if (question.explanation) {
       xml +=
-        `        <itemfeedback ident="${qIdent}_explanation"><flow_mat><material><mattext texttype="text/html">${
+        `        <itemfeedback ident="general_fb"><flow_mat><material><mattext texttype="text/html">${
           escapeXml(
             renderQuizMarkdown(
               question.explanation,
               resolveImage,
               diagramsOf(`${questionId(question)}.explanation`),
+              resolveLink,
             ),
           )
         }</mattext></material></flow_mat></itemfeedback>\n`;
@@ -446,6 +518,7 @@ export function generateQtiXml(
             assignment.text,
             resolveImage,
             diagramsOf(`a${assignment.number}.text`),
+            resolveLink,
           ),
         )
       }</mattext>\n`;
@@ -497,6 +570,7 @@ export async function convertQuiz(
     ...quiz.questions.flatMap((question) => [
       question.text,
       question.hint ?? "",
+      question.explanation ?? "",
       ...question.options.map((option) => option.text),
     ]),
     ...(quiz.blocks ?? []).flatMap((block) =>
@@ -555,6 +629,30 @@ export async function convertQuiz(
     return assetRelative ? `${assetRelative}${suffix}` : url;
   };
 
+  const warnedLinks = new Set<string>();
+  const resolveLink = (url: string): string | null => {
+    const [, path, anchor] = url.match(/^([^?#]*\.md)(#.*)?$/i) ?? [];
+    if (!path || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(path)) return url;
+    if (isUnpublishedPath(path)) return null;
+    const target = publishedPath(
+      path,
+      sourcePath,
+      resolvedSourcesDir,
+      options.excluded,
+    );
+    if (target === undefined) {
+      if (!warnedLinks.has(url)) {
+        console.warn(
+          `⚠ ${sourcePath}: the link '${url}' does not lead to a published lesson or reader, so it will not work in Brightspace. Correct the link or remove it.`,
+        );
+        warnedLinks.add(url);
+      }
+      return url;
+    }
+    const encoded = target.split("/").map(encodeURIComponent).join("/");
+    return target.endsWith(".pdf") ? encoded : `${encoded}${anchor ?? ""}`;
+  };
+
   // Diagrams are rendered first (async, Kroki); the XML generator stays synchronous.
   const diagrams = options.diagrams
     ? await renderQuizDiagrams(
@@ -574,6 +672,7 @@ export async function convertQuiz(
     options.shuffleAnswers ?? false,
     resolveImage,
     diagrams,
+    resolveLink,
   );
 
   // Write to output directory

@@ -1218,6 +1218,25 @@ A callout block stands out from the running text, with a visible start and end. 
 
 Tests: `tests/admonitions.test.ts` (AD1 to AD7, with a contrast check of the colours in the stylesheet for AD5). The tests were written after the specification and before the code.
 
+### 7.18 Quiz feedback
+
+The explanation of a question (`### Explanation` or `### Toelichting`) is its feedback: it says why the answer is right and links to the lesson to study next (#192). The code is `src/quiz-converter.ts` (export) and `src/quiz-markdown.ts` (shared with the preview). The rules below were written first; the tests quote their ids.
+
+| # | Rule |
+| --- | --- |
+| F1 | **General feedback.** The explanation of a question or sub-question, of every response type, is exported as `<itemfeedback ident="general_fb">`. The first `respcondition` of the question has `continue="Yes"` and the condition `<other/>`, and refers to it with `<displayfeedback feedbacktype="Response" linkrefid="general_fb"/>`. The name and the form are those of the Common Cartridge profile (1EdTech, 2011) and of Brightspace's own exports. |
+| F2 | **Scoring stays the same.** The `respcondition`s that set the score, and the shuffle setting, are the same with and without an explanation. A question without an explanation has no `displayfeedback`. |
+| F3 | **Links to the course.** In all quiz text, a link to a lesson (`.md`) becomes the path of its page from the package root (`content/week-1/lesson.html`), and a link to a reader becomes `readers/<name>.pdf`; an anchor is kept, except on a PDF. A link to an unpublished file (a name that starts with `_`) becomes plain text, as on a lesson page. A link to a `.md` file that is not a published page (missing, a draft or otherwise left out, outside `sourcesDir`, a quiz or a slide deck) is left as written, and the build prints a warning with the quiz file and the link. Links to websites are left as written. |
+| F4 | **Pictures.** A picture that is used only in an explanation is copied into the package, like the pictures of the question. |
+| F5 | **Native package.** The native quiz file has the same feedback and the same links as the Common Cartridge. |
+| F6 | **New tab.** Links in quiz text open in a new tab, in Brightspace and in the preview, so that the student does not leave the quiz. Links within the page (`#...`) do not. |
+
+**Verified in a real Brightspace import** of the `.imscc` of the demo course (31 December 2026): after submitting, a student sees the general feedback of a single-choice question and of a short-answer sub-question, and links to lessons and a reader PDF, written from the course root, open in a new tab. A picture that is used only in the feedback (F4) is shown. Not verified: multiple response, and the native package (F5).
+
+**Open points.** Not built: feedback per answer option; a link to a download or a slide deck. The hint is still written as a separate `itemfeedback` that nothing refers to.
+
+Tests: `tests/quiz-feedback.test.ts`, written after the specification and before the code.
+
 ## 8. Design Decisions
 
 This chapter summarises the main design decisions and links to the full Architecture Decision Records (ADRs). Section 8.1 explains the most pervasive one: the preview must show the same output as Brightspace.
@@ -1439,6 +1458,7 @@ Design and requirements history lives in two Kiro specs:
 
 ## References
 
+- 1EdTech. (2011). *Common Cartridge profile: Implementation* (Version 1.1). <https://www.imsglobal.org/node/51891> (The section on feedback was read in a summary, not in full; BSO writes version 1.3.)
 - Clarke, A. C. (1973). *Profiles of the future: An inquiry into the limits of the possible* (rev. ed.). Harper & Row. (The third law, quoted in section 5.1, was added to the revised edition; checked via Wikipedia contributors, n.d.)
 - D2L. (n.d.-i). _Improve navigation in multi-page content topics_. Brightspace Community. Retrieved September 13, 2026, from https://community.d2l.com/brightspace/kb/articles/3365-improve-navigation-in-multi-page-content-topics
 - Laws of UX. (n.d.). *Jakob's law*. <https://lawsofux.com/jakobs-law/>
